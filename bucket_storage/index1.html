@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Simple Site</title>
+  <style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0b0f1a;
+        color: #f9f9f9;
+        text-align: center;
+        padding: 50px;
+    }
+    button {
+        background: #695478;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #6f0707;
+    }
+  </style>
+</head>
+<body>
+  <h1>My Simple Page</h1>
+  <p>Click the button below!</p>
+  <button id="btn">Click me</button>
+  <p id="output">You haven't clicked yet.</p>
+
+  <script>
+    let count = 0;
+    document.getElementById('btn').addEventListener('click', () => {
+      count++;
+      document.getElementById('output').textContent = `Clicked ${count} times!`;
+    });
+  </script>
+</body>
+</html>
