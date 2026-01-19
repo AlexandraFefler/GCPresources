@@ -37,17 +37,17 @@ resource "google_compute_instance" "web_vm" {
 
     # Install ops agent (for memory metrics)
     cd /tmp
-    curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
+    sudo curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
     sudo bash add-google-cloud-ops-agent-repo.sh --also-install
 
     # Update and install mariaDB to use mysql later
-    apt-get update -y
-    apt-get install -y docker.io mariadb-client
+    sudo apt-get update -y
+    sudo apt-get install -y docker.io mariadb-client
 
-    systemctl enable --now docker
+    sudo systemctl enable --now docker
 
     echo "Running web app container..."
-    docker run -d --restart=always --name web-app \
+    sudo docker run -d --restart=always --name web-app \
       -p 80:80 \
       ${var.app_image}
     sleep 5
