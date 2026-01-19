@@ -46,9 +46,6 @@ resource "google_compute_instance" "web_vm" {
 
     systemctl enable --now docker
 
-    echo "Configuring Docker auth for Artifact Registry..."
-    gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-
     echo "Running web app container..."
     docker run -d --restart=always --name web-app \
       -p 80:80 \
