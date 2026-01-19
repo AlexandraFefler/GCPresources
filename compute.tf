@@ -30,26 +30,68 @@ resource "google_compute_instance" "web_vm" {
   # -- takes a few minutes to load up fully after start 
 
   metadata_startup_script = <<-EOT
-    #!/bin/bash
-    set -exu
+  #!/bin/bash
+  set -Eeuxo pipefail
 
-    sleep 30
+  exec > >(tee -a /var/log/startup-script.log) 2>&1
+  trap 'ec=$?; echo "FAILED: line=$LINENO cmd=$BASH_COMMAND exit=$ec"; exit $ec' ERR
 
-    # Install ops agent (for memory metrics)
-    cd /tmp
-    sudo curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
-    sudo bash add-google-cloud-ops-agent-repo.sh --also-install
+  sleep 30
 
-    # Update and install mariaDB to use mysql later
-    sudo apt-get update -y
-    sudo apt-get install -y docker.io mariadb-client
+  cat > /usr/local/bin/start-script-commands.sh <<'EOF'
+  #!/bin/bash
+  set -Eeuxo pipefail
 
-    sudo systemctl enable --now docker
+  # Install ops agent (for memory metrics)
+  cd /tmp
+  curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
+  bash add-google-cloud-ops-agent-repo.sh --also-install
 
-    echo "Running web app container..."
-    sudo docker run -d --restart=always --name web-app \
-      -p 80:80 \
-      ${var.app_image}
-    sleep 5
-    EOT
+  # Update and install docker + mariadb client
+  apt-get update -y
+  apt-get install -y docker.io mariadb-client
+
+  systemctl enable --now docker
+
+  echo "Running web app container..."
+  docker rm -f web-app || true
+  docker run -d --restart=always --name web-app \
+    -p 80:80 \
+    ${var.app_image}
+
+  echo "DONE"
+  EOF
+
+  # Fix Windows CRLF if it exists (no need for dos2unix)
+  sed -i 's/\r$//' /usr/local/bin/start-script-commands.sh
+  chmod +x /usr/local/bin/start-script-commands.sh
+
+  # Run it
+  /usr/local/bin/start-script-commands.sh
+EOT
+
+
+  # metadata_startup_script = <<-EOT
+  #   #!/bin/bash
+  #   set -exu
+
+  #   sleep 30
+
+  #   # Install ops agent (for memory metrics)
+  #   cd /tmp
+  #   sudo curl -sSO https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh
+  #   sudo bash add-google-cloud-ops-agent-repo.sh --also-install
+
+  #   # Update and install mariaDB to use mysql later
+  #   sudo apt-get update -y
+  #   sudo apt-get install -y docker.io mariadb-client
+
+  #   sudo systemctl enable --now docker
+
+  #   echo "Running web app container..."
+  #   sudo docker run -d --restart=always --name web-app \
+  #     -p 80:80 \
+  #     ${var.app_image}
+  #   sleep 5
+  #   EOT
 }
